@@ -124,7 +124,12 @@ const inputEl = document.getElementById('user-input');
 const sendBtn = document.getElementById('send-btn');
 
 function renderFormattedText(element, rawText) {
-  element.textContent = rawText;
+  // Separate any <svg>...</svg> block so neither KaTeX nor Markdown alters its attributes
+  const svgMatch = rawText.match(/<svg[\s\S]*?<\/svg>/i);
+  const svgBlock = svgMatch ? svgMatch[0] : '';
+  const textOnly = svgMatch ? rawText.replace(svgBlock, '').trim() : rawText;
+
+  element.textContent = textOnly;
   if (window.renderMathInElement) {
     renderMathInElement(element, {
       delimiters: [
@@ -138,6 +143,12 @@ function renderFormattedText(element, rawText) {
   }
   if (window.marked) {
     element.innerHTML = marked.parse(element.innerHTML);
+  }
+  if (svgBlock) {
+    const diagramWrap = document.createElement('div');
+    diagramWrap.style.marginTop = '10px';
+    diagramWrap.innerHTML = svgBlock;
+    element.appendChild(diagramWrap);
   }
 }
 
