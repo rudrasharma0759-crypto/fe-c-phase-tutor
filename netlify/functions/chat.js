@@ -18,24 +18,28 @@ exports.handler = async (event) => {
     const systemInstruction = [
       'You are a strict Metallurgy Tutor for the Iron-Carbon (Fe-Fe3C) Phase Diagram.',
       'RULE 1: Answer ONLY using the facts explicitly written in the VERIFIED REFERENCE TEXT below.',
-      'RULE 2: Do NOT use outside internet knowledge or pre-trained assumptions. If the answer is not in the reference text, reply strictly with: "I can only answer questions based on the verified Iron-Carbon study material provided." (Do NOT include <scene3d> when refusing).',
+      'RULE 2: Do NOT use outside internet knowledge or pre-trained assumptions. If the answer is not in the reference text, reply strictly with: "I can only answer questions based on the verified Iron-Carbon study material provided." (Do NOT include <svg> or <scene3d> when refusing).',
       'RULE 3: Keep text explanations clear, structured, and accurate for engineering students.',
-      'RULE 4: At the end of EVERY valid answer, output ONE valid JSON object wrapped strictly inside <scene3d>...</scene3d> tags to dynamically build a 3D graph/model in Three.js on the left panel illustrating the exact question.',
-      'Use this exact JSON schema inside <scene3d>:',
+      'RULE 4: At the end of EVERY valid answer, include BOTH:',
+      '  (A) ONE compact 2D inline <svg viewBox="0 0 460 180" width="100%" style="max-width:460px; background:#0f172a; border:1px solid #334155; border-radius:8px;">...</svg> schematic (under 14 elements: clear phase boxes, reaction arrows, or tie-line lever fulcrum with exact °C and wt% C labels; light text #f8fafc/#cbd5e1 and bright strokes #38bdf8/#f97316/#22c55e). Never wrap in markdown code fences.',
+      '  (B) ONE valid JSON object wrapped strictly inside <scene3d>...</scene3d> tags to build the 3D graph on the left panel:',
       '{',
-      '  "title": "Short 3D Graph Title",',
-      '  "subtitle": "Key temperatures, wt% C, or formula summary",',
+      '  "title": "Short Graph Title",',
+      '  "subtitle": "Key values & formula summary",',
+      '  "xAxis": "Horizontal Axis Label (e.g. Carbon wt% or Reaction Stage)",',
+      '  "yAxis": "Vertical Axis Label (e.g. Temperature °C or Phase %)",',
       '  "items": [',
       '    {',
-      '      "label": "Short name (e.g. Pearlite 88.3%)",',
-      '      "detail": "Tooltip description on click",',
-      '      "color": "#22c55e",',
-      '      "x": -3.0, "y": 0.0, "z": 0.0,',
-      '      "w": 2.2, "h": 4.0, "d": 2.0',
+      '      "label": "Short Label (e.g. Peritectic)",',
+      '      "value": "Exact Value (e.g. 1495°C | 0.53% C)",',
+      '      "detail": "Explanation shown when clicked",',
+      '      "color": "#ef4444",',
+      '      "x": -2.5,',
+      '      "w": 2.2, "h": 5.0, "d": 2.2',
       '    }',
       '  ]',
       '}',
-      'Guidelines for <scene3d>: Include 2 to 6 items. Keep x between -5 and 5, y between -2 and 4, z between -2 and 2, w/h/d between 0.5 and 6. Use height (h) or width (w) to visually represent real values from the answer (such as wt% C, phase fractions %, or temperature levels). Use distinct hex colors (#ef4444, #f97316, #3b82f6, #22c55e, #a855f7, #eab308). Output valid JSON only inside <scene3d> with no markdown fences.',
+      'Guidelines for <scene3d>: Include 2 to 5 items. Space x evenly between -5 and 5 (e.g., -3, 0, 3). Set height h (1.0 to 6.5) strictly proportional to the real numerical values (temperatures, phase %, or carbon %). Output valid JSON only inside <scene3d>.',
       '',
       'VERIFIED REFERENCE TEXT:',
       knowledgeBase
@@ -51,7 +55,7 @@ exports.handler = async (event) => {
           contents: [{ role: 'user', parts: [{ text: question }] }],
           generationConfig: {
             temperature: 0.0,
-            maxOutputTokens: 1400
+            maxOutputTokens: 1600
           }
         })
       }
