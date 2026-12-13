@@ -412,7 +412,7 @@ async function handleSend(e) {
   const loadingBubble = appendMessage('Building 2D schematic & 3D graph from verified notes...', false);
 
   try {
-    const res = await fetch('/.netlify/functions/chat', {
+    const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question, knowledgeBase: KNOWLEDGE_BASE })
@@ -422,7 +422,7 @@ async function handleSend(e) {
     renderFormattedText(loadingBubble, replyText);
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
   } catch (err) {
-    loadingBubble.textContent = 'Connection error. Ensure Netlify Functions and GEMINI_API_KEY are configured.';
+    loadingBubble.textContent = 'Connection error. Ensure Vercel API routes and GEMINI_API_KEY are configured.';
   } finally {
     sendBtn.disabled = false;
   }
