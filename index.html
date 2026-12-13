@@ -55,7 +55,7 @@
     }
     .chip:hover { border-color: #38bdf8; color: #38bdf8; }
 
-    #input-area { padding: 14px 16px 48px 16px; background: #0f172a; border-top: 1px solid #334155; display: flex; gap: 10px; }
+    #input-area { padding: 14px 16px 24px 16px; background: #0f172a; border-top: 1px solid #334155; display: flex; gap: 10px; }
     #user-input {
       flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #475569;
       background: #1e293b; color: #fff; font-size: 14px; outline: none;
@@ -78,4 +78,39 @@
       <h2 id="region-title">3D Fe–Fe₃C Phase Diagram</h2>
       <p id="region-desc">Drag to rotate • Scroll to zoom • Click any labeled region or switch between 2D & 3D views.</p>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
-        <button id="toggle-view-btn" onclick="toggle2D3DView()" style="background:#334155; color:#f8fafc; border:1px solid #475569; border-
+        <button id="toggle-view-btn" onclick="toggle2D3DView()" style="background:#334155; color:#f8fafc; border:1px solid #475569; border-radius:6px; padding:6px 10px; font-size:0.78rem; cursor:pointer; font-weight:600;">📐 Switch to 2D Flat View</button>
+        <button id="reset-3d-btn" onclick="resetDefaultDiagram()" style="display:none; background:#0284c7; color:#fff; border:none; border-radius:6px; padding:6px 10px; font-size:0.78rem; cursor:pointer; font-weight:600;">↺ Full Fe–Fe₃C Diagram</button>
+      </div>
+    </div>
+    <div id="legend">
+      <span><i class="dot" style="background:#ef4444"></i>Liquid (L)</span>
+      <span><i class="dot" style="background:#f97316"></i>Austenite (γ)</span>
+      <span><i class="dot" style="background:#3b82f6"></i>Ferrite (α)</span>
+      <span><i class="dot" style="background:#22c55e"></i>α + Fe₃C (Pearlite)</span>
+      <span><i class="dot" style="background:#a855f7"></i>γ + Fe₃C / Ledeburite</span>
+    </div>
+  </div>
+
+  <div id="chat-panel">
+    <div id="chat-header">
+      <h1>Fe–Fe₃C Verified AI Tutor</h1>
+      <span class="badge">Textbook-Only Mode</span>
+    </div>
+    <div id="messages">
+      <div class="msg ai-msg">Welcome! Ask me anything about the Iron–Carbon (Fe–Fe₃C) phase diagram—critical temperatures, invariant reactions, microstructures, or lever rule calculations. Every answer generates both a 2D schematic and an interactive 3D graph strictly from your verified notes.</div>
+    </div>
+    <div id="quick-prompts">
+      <button class="chip" onclick="askPreset('Explain the Eutectoid reaction at 727°C')">Eutectoid Reaction</button>
+      <button class="chip" onclick="askPreset('Compare Peritectic, Eutectic, and Eutectoid temperatures and compositions')">Invariant Reactions</button>
+      <button class="chip" onclick="askPreset('Calculate ferrite and cementite percentages for 0.80% C steel using the Lever Rule')">Lever Rule (0.80% C)</button>
+    </div>
+    <form id="input-area" onsubmit="handleSend(event)">
+      <input type="text" id="user-input" placeholder="Ask about phases, temperatures, or carbon %..." required />
+      <button type="submit" id="send-btn">Send</button>
+    </form>
+  </div>
+
+  <script src="knowledge.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
