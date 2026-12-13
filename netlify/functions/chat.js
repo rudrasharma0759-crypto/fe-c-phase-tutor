@@ -5,7 +5,7 @@ exports.handler = async (event) => {
 
   try {
     const { question, knowledgeBase } = JSON.parse(event.body);
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
 
     if (!apiKey) {
       return {
@@ -36,6 +36,16 @@ ${knowledgeBase}`;
     );
 
     const data = await response.json();
+
+    if (!response.ok || data.error) {
+      const apiErr = data?.error?.message || `HTTP ${response.status}`;
+      return {
+        statusCode: 200,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answer: `API Error: ${apiErr}` })
+      };
+    }
+
     const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Unable to generate response.';
 
     return {
