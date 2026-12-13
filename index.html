@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fe–Fe3C 3D Phase Diagram & AI Tutor</title>
+  <!-- Three.js for 3D Diagram -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <!-- KaTeX for Clean Math/Chemical Formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { display: flex; height: 100vh; background: #0f172a; color: #f8fafc; overflow: hidden; }
+    
+    /* Left 3D Panel */
+    #canvas-panel { width: 58%; height: 100%; position: relative; border-right: 1px solid #334155; }
+    #overlay-info {
+      position: absolute; top: 16px; left: 16px; background: rgba(15, 23, 42, 0.88);
+      border: 1px solid #38bdf8; border-radius: 10px; padding: 14px; max-width: 320px;
+      backdrop-filter: blur(6px); pointer-events: none;
+    }
+    #overlay-info h2 { font-size: 16px; color: #38bdf8; margin-bottom: 6px; }
+    #overlay-info p { font-size: 13px; color: #cbd5e1; line-height: 1.4; }
+    #legend {
+      position: absolute; bottom: 16px; left: 16px; background: rgba(15, 23, 42, 0.85);
+      padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; font-size: 12px;
+      display: flex; gap: 12px; flex-wrap: wrap;
+    }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+
+    /* Right Chat Panel */
+    #chat-panel { width: 42%; height: 100%; display: flex; flex-direction: column; background: #1e293b; }
+    #chat-header {
+      padding: 16px 20px; background: #0f172a; border-bottom: 1px solid #334155;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    #chat-header h1 { font-size: 17px; color: #f8fafc; }
+    .badge { font-size: 11px; background: #065f46; color: #6ee7b7; padding: 4px 8px; border-radius: 999px; }
+    
+    #messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .msg { max-width: 88%; padding: 12px 15px; border-radius: 12px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; }
+    .user-msg { align-self: flex-end; background: #2563eb; color: #fff; border-bottom-right-radius: 2px; }
+    .ai-msg { align-self: flex-start; background: #334155; color: #f1f5f9; border-bottom-left-radius: 2px; }
+    
+    #quick-prompts { padding: 8px 16px; display: flex; gap: 8px; overflow-x: auto; background: #1e293b; }
+    .chip {
+      background: #0f172a; border: 1px solid #475569; color: #cbd5e1; padding: 6px 12px;
+      border-radius: 16px; font-size: 12px; cursor: pointer; white-space: nowrap;
+    }
+    .chip:hover { border-color: #38bdf8; color: #38bdf8; }
+
+    #input-area { padding: 14px 16px; background: #0f172a; border-top: 1px solid #334155; display: flex; gap: 10px; }
+    #user-input {
+      flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #475569;
+      background: #1e293b; color: #fff; font-size: 14px; outline: none;
+    }
+    #send-btn {
+      padding: 0 20px; background: #38bdf8; color: #0f172a; font-weight: 600;
+      border: none; border-radius: 8px; cursor: pointer;
+    }
+    #send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    @media (max-width: 850px) {
+      body { flex-direction: column; }
+      #canvas-panel { width: 100%; height: 45%; }
+      #chat-panel { width: 100%; height: 55%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-panel">
+    <div id="overlay-info">
+      <h2 id="region-title">3D Fe–Fe₃C Phase Diagram</h2>
+      <p id="region-desc">Drag to rotate • Scroll to zoom • Click any colored 3D phase region to inspect its composition & ask the AI tutor.</p>
+    </div>
+    <div id="legend">
+      <span><i class="dot" style="background:#ef4444"></i>Liquid (L)</span>
+      <span><i class="dot" style="background:#f97316"></i>Austenite (γ)</span>
+      <span><i class="dot" style="background:#3b82f6"></i>Ferrite (α)</span>
+      <span><i class="dot" style="background:#10b981"></i>α + Fe₃C (Pearlite)</span>
+      <span><i class="dot" style="background:#a855f7"></i>γ + Fe₃C / Ledeburite</span>
+    </div>
+  </div>
+
+  <div id="chat-panel">
+    <div id="chat-header">
+      <h1>Fe–Fe₃C Verified AI Tutor</h1>
+      <span class="badge">Textbook-Only Mode</span>
+    </div>
+    <div id="messages">
+      <div class="msg ai-msg">Welcome! Ask me anything about the Iron–Carbon (Fe–Fe₃C) phase diagram—critical temperatures, invariant reactions, microstructures, or lever rule calculations. I answer strictly from your verified metallurgy notes.</div>
+    </div>
+    <div id="quick-prompts">
+      <button class="chip" onclick="askPreset('Explain the Eutectoid reaction at 727°C')">Eutectoid Reaction</button>
+      <button class="chip" onclick="askPreset('What is the difference between Hypoeutectoid and Hypereutectoid steels?')">Steel Types</button>
+      <button class="chip" onclick="askPreset('Explain how to apply the Lever Rule')">Lever Rule</button>
+    </div>
+    <form id="input-area" onsubmit="handleSend(event)">
+      <input type="text" id="user-input" placeholder="Ask about phases, temperatures, or carbon %..." required />
+      <button type="submit" id="send-btn">Send</button>
+    </form>
+  </div>
+
+  <script src="knowledge.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
