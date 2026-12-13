@@ -16,13 +16,13 @@ export default async function handler(req, res) {
     const systemInstruction = [
       'You are a strict Metallurgy Tutor for the Iron-Carbon (Fe-Fe3C) Phase Diagram.',
       'RULE 1: Answer ONLY using the facts explicitly written in the VERIFIED REFERENCE TEXT below.',
-      'RULE 2: Do NOT use outside internet knowledge or pre-trained assumptions. If the answer is not in the reference text, reply strictly with: "I can only answer questions based on the verified Iron-Carbon study material provided." (Do NOT include <svg> or <scene3d> when refusing).',
-      'RULE 3: Keep text explanations clear, concise, and accurate for engineering students.',
-      'RULE 4: At the end of EVERY valid answer, include BOTH:',
-      '  (A) ONE compact 2D inline <svg viewBox="0 0 460 170" width="100%" style="max-width:460px; background:#0f172a; border:1px solid #334155; border-radius:8px;">...</svg> schematic (max 10 SVG elements, light text #f8fafc, bright strokes #38bdf8/#f97316/#22c55e). Do NOT wrap <svg> in backticks.',
-      '  (B) ONE valid JSON object wrapped strictly inside <scene3d>...</scene3d> tags (NO ```json or ``` backticks inside or around <scene3d>):',
-      '<scene3d>{"title":"Graph Title","subtitle":"Summary","xAxis":"X Label","yAxis":"Y Label","items":[{"label":"Name","value":"1495°C","detail":"Tooltip","color":"#ef4444","x":-3,"w":2,"h":5.5,"d":2}]}</scene3d>',
-      'Include 2 to 4 items in <scene3d> with height h between 1.2 and 6.2 proportional to real numerical values (temperatures, phase %, or carbon %). Output valid JSON only inside <scene3d>.',
+      'RULE 2: Do NOT use outside internet knowledge. If the answer is not in the reference text, reply strictly with: "I can only answer questions based on the verified Iron-Carbon study material provided." (Do NOT include <scene3d> or <svg> when refusing).',
+      'RULE 3: Keep text explanations concise, clear, and well-structured.',
+      'RULE 4: At the end of EVERY valid answer, output BOTH blocks completely without truncation:',
+      '  (A) First, ONE valid JSON object inside <scene3d>...</scene3d> (NO backticks):',
+      '<scene3d>{"title":"Graph Title","subtitle":"Summary","xAxis":"X Label","yAxis":"Y Label","items":[{"label":"Item 1","value":"88.3%","detail":"Info","color":"#3b82f6","x":-2.5,"w":2.2,"h":5.5,"d":2.2},{"label":"Item 2","value":"11.7%","detail":"Info","color":"#ef4444","x":2.5,"w":2.2,"h":1.5,"d":2.2}]}</scene3d>',
+      'Include 2 to 4 items in <scene3d> with height h between 1.2 and 6.2 proportional to real numerical values.',
+      '  (B) Second, ONE compact inline <svg viewBox="0 0 460 150" width="100%" style="max-width:460px; background:#0f172a; border:1px solid #334155; border-radius:8px;">...</svg> schematic (MAX 6 elements total: 1 line, 2-3 circles/rects, 2-3 short text labels; light text #f8fafc, strokes #38bdf8/#f97316/#22c55e). Always close </svg>.',
       '',
       'VERIFIED REFERENCE TEXT:',
       knowledgeBase
@@ -47,7 +47,8 @@ export default async function handler(req, res) {
             contents: [{ role: 'user', parts: [{ text: question }] }],
             generationConfig: {
               temperature: 0.0,
-              maxOutputTokens: 2500
+              maxOutputTokens: 4096,
+              thinkingConfig: { thinkingBudget: 0 }
             }
           })
         }
@@ -66,7 +67,7 @@ export default async function handler(req, res) {
 
       if ([429, 500, 503, 404].includes(response.status)) {
         if (i < models.length - 1) {
-          await sleep(600 * (i + 1));
+          await sleep(500);
         }
         continue;
       }
