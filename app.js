@@ -1,10 +1,10 @@
-// --- 1. THREE.JS 3D IRON-CARBON DIAGRAM ---
+// --- 1. DYNAMIC 3D THREE.JS SCENE ---
 const container = document.getElementById('canvas-panel');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0f172a);
 
 const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-camera.position.set(4.5, 4.2, 8.5);
+camera.position.set(0, 2, 16);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(container.clientWidth, container.clientHeight);
@@ -12,96 +12,178 @@ container.appendChild(renderer.domElement);
 
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.target.set(3.3, 2.5, 0);
 
-// Lights
-scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-dirLight.position.set(6, 10, 8);
+// Lighting
+scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+dirLight.position.set(8, 12, 10);
 scene.add(dirLight);
 
-// Axes Helper Grid (X = Carbon % scaled 0..6.67, Y = Temp scaled 0..5 -> 0..1600°C)
-const grid = new THREE.GridHelper(10, 10, 0x334155, 0x1e293b);
-grid.position.set(3.3, 0, 0);
+const grid = new THREE.GridHelper(18, 18, 0x334155, 0x1e293b);
+grid.position.y = -4.5;
 scene.add(grid);
 
-// Scale helpers: C% (0 to 6.67) -> X (0 to 6.67), Temp (400°C to 1600°C) -> Y (0 to 5)
-const yScale = (temp) => ((temp - 400) / 1200) * 5;
+let activeMeshes = [];
 
-const phaseRegions = [
-  {
-    name: "Liquid Phase (L)",
-    info: "Above Liquidus (1147°C to 1538°C). Complete liquid solution of carbon in molten iron.",
-    color: 0xef4444,
-    depth: 1.0,
-    points: [[0, yScale(1538)], [4.3, yScale(1147)], [6.67, yScale(1300)], [6.67, yScale(1600)], [0, yScale(1600)]]
-  },
-  {
-    name: "Austenite (γ) — FCC Solid Solution",
-    info: "Stable 727°C–1493°C. Max C solubility: 2.14 wt% at 1147°C. Non-magnetic, ductile FCC lattice.",
-    color: 0xf97316,
-    depth: 1.4,
-    points: [[0, yScale(912)], [0.76, yScale(727)], [2.14, yScale(1147)], [0.17, yScale(1493)], [0, yScale(1394)]]
-  },
-  {
-    name: "Alpha-Ferrite (α) — BCC Solid Solution",
-    info: "Stable below 912°C. Max C solubility: 0.022 wt% at 727°C. Soft, ductile, magnetic below 768°C.",
-    color: 0x3b82f6,
-    depth: 1.6,
-    points: [[0, yScale(400)], [0.008, yScale(400)], [0.022, yScale(727)], [0, yScale(912)]]
-  },
-  {
-    name: "α-Ferrite + Cementite (Pearlite Region)",
-    info: "Below 727°C (A1 line) from 0.022% to 6.67% C. Contains proeutectoid α/Fe3C + lamellar Pearlite.",
-    color: 0x10b981,
-    depth: 1.2,
-    points: [[0.008, yScale(400)], [6.67, yScale(400)], [6.67, yScale(727)], [0.022, yScale(727)]]
-  },
-  {
-    name: "Austenite (γ) + Cementite (Fe3C) & Ledeburite",
-    info: "727°C to 1147°C between 0.76% and 6.67% C. Eutectic point at 4.30% C, 1147°C forms Ledeburite.",
-    color: 0xa855f7,
-    depth: 1.1,
-    points: [[0.76, yScale(727)], [6.67, yScale(727)], [6.67, yScale(1147)], [2.14, yScale(1147)]]
-  }
-];
+function clearActiveMeshes() {
+  activeMeshes.forEach(mesh => {
+    scene.remove(mesh);
+    if (mesh.geometry) mesh.geometry.dispose();
+    if (mesh.material) mesh.material.dispose();
+  });
+  activeMeshes = [];
+}
 
-const meshes = [];
-phaseRegions.forEach((reg) => {
+function updateLegend(items) {
+  const legendEl = document.getElementById('legend');
+  if (!legendEl || !items) return;
+  legendEl.innerHTML = items.map(item =>
+    `<div class="legend-item"><span class="dot" style="background:${item.color};"></span>${item.label}</div>`
+  ).join('');
+}
+
+function addPhaseRegion(points, depth, colorHex, name, desc) {
   const shape = new THREE.Shape();
-  reg.points.forEach(([x, y], idx) => (idx === 0 ? shape.moveTo(x, y) : shape.lineTo(x, y)));
+  shape.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) shape.lineTo(points[i][0], points[i][1]);
   shape.closePath();
 
-  const geometry = new THREE.ExtrudeGeometry(shape, { depth: reg.depth, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03 });
-  const material = new THREE.MeshStandardMaterial({ color: reg.color, roughness: 0.35, metalness: 0.1, transparent: true, opacity: 0.88 });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.z = -reg.depth / 2;
-  mesh.userData = reg;
+  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05 });
+  geo.center();
+  const mat = new THREE.MeshPhongMaterial({ color: colorHex, transparent: true, opacity: 0.88, shininess: 60 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.userData = { name, desc, baseColor: new THREE.Color(colorHex) };
   scene.add(mesh);
-  meshes.push(mesh);
-});
+  activeMeshes.push(mesh);
+  return mesh;
+}
 
-// Click Interaction on 3D Regions
+function buildDefaultDiagram() {
+  clearActiveMeshes();
+
+  const liquid = addPhaseRegion(
+    [[-6, 4.5], [6, 4.5], [6, 2.5], [1.2, 1.2], [-4.8, 3.8]], 2.2, 0xef4444,
+    "Liquid (L) Phase Region",
+    "Fully molten Fe-C alloy above the Liquidus line (up to 1538°C for pure Fe; eutectic minimum at 1147°C, 4.30 wt% C)."
+  );
+  liquid.position.set(0, 3.0, 0);
+
+  const austenite = addPhaseRegion(
+    [[-6, 3.8], [-4.8, 3.8], [-2.2, 1.2], [-4.8, -1.5], [-6, -0.5]], 2.2, 0xf97316,
+    "Austenite (γ) — FCC Solid Solution",
+    "Stable 727°C–1493°C. Max C solubility: 2.14 wt% at 1147°C (or 2.1 wt% at 1146°C). Non-magnetic, ductile FCC lattice."
+  );
+  austenite.position.set(-4.3, 1.1, 0);
+
+  const ferrite = addPhaseRegion(
+    [[-6, -0.5], [-5.5, -1.5], [-5.5, -4.2], [-6, -4.2]], 2.2, 0x3b82f6,
+    "α-Ferrite — BCC Solid Solution",
+    "Stable below 912°C. Max C solubility is 0.022 wt% (or 0.025 wt%) at 727°C. Soft, ductile, magnetic below Curie temp (768°C)."
+  );
+  ferrite.position.set(-5.7, -2.2, 0);
+
+  const pearlite = addPhaseRegion(
+    [[-5.5, -1.5], [6, -1.5], [6, -4.2], [-5.5, -4.2]], 2.2, 0x22c55e,
+    "α-Ferrite + Cementite (Fe₃C) / Pearlite",
+    "Below A1 (727°C). Eutectoid steel (0.76–0.80 wt% C) forms 100% lamellar Pearlite."
+  );
+  pearlite.position.set(0.2, -2.8, 0);
+
+  const gammaFe3C = addPhaseRegion(
+    [[-4.8, -1.5], [-2.2, 1.2], [6, 1.2], [6, -1.5]], 2.2, 0xa855f7,
+    "Austenite (γ) + Cementite (Fe₃C) & Ledeburite",
+    "727°C to 1147°C between 0.76% and 6.67% C. Eutectic point at 4.30% C, 1147°C forms Ledeburite."
+  );
+  gammaFe3C.position.set(0.6, -0.1, 0);
+
+  document.getElementById('region-title').textContent = '3D Fe–Fe₃C Phase Diagram';
+  document.getElementById('region-desc').textContent = 'Drag to rotate • Scroll to zoom • Click any colored 3D phase region to inspect its composition & ask the AI tutor.';
+  const resetBtn = document.getElementById('reset-3d-btn');
+  if (resetBtn) resetBtn.style.display = 'none';
+
+  updateLegend([
+    { color: '#ef4444', label: 'Liquid (L)' },
+    { color: '#f97316', label: 'Austenite (γ)' },
+    { color: '#3b82f6', label: 'Ferrite (α)' },
+    { color: '#22c55e', label: 'α + Fe₃C (Pearlite)' },
+    { color: '#a855f7', label: 'γ + Fe₃C / Ledeburite' }
+  ]);
+}
+
+function buildDynamic3DScene(sceneData) {
+  if (!sceneData || !Array.isArray(sceneData.items) || sceneData.items.length === 0) return;
+  clearActiveMeshes();
+
+  sceneData.items.forEach((item, idx) => {
+    const w = Math.max(0.5, Math.min(8, Number(item.w) || 1.8));
+    const h = Math.max(0.5, Math.min(7, Number(item.h) || 2.5));
+    const d = Math.max(0.5, Math.min(5, Number(item.d) || 1.8));
+    const x = Number(item.x) ?? (idx - (sceneData.items.length - 1) / 2) * 2.6;
+    const y = Number(item.y) ?? (-4.5 + h / 2);
+    const z = Number(item.z) ?? 0;
+    const colorStr = item.color || '#38bdf8';
+
+    const geo = new THREE.BoxGeometry(w, h, d);
+    const mat = new THREE.MeshPhongMaterial({
+      color: colorStr,
+      transparent: true,
+      opacity: 0.9,
+      shininess: 70
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    mesh.userData = {
+      name: item.label || `Region ${idx + 1}`,
+      desc: item.detail || sceneData.subtitle || 'Generated 3D phase/quantitative model.',
+      baseColor: new THREE.Color(colorStr)
+    };
+    scene.add(mesh);
+    activeMeshes.push(mesh);
+  });
+
+  document.getElementById('region-title').textContent = sceneData.title || '3D Concept Visualization';
+  document.getElementById('region-desc').textContent = sceneData.subtitle || 'Click any 3D block to inspect details.';
+  const resetBtn = document.getElementById('reset-3d-btn');
+  if (resetBtn) resetBtn.style.display = 'inline-block';
+
+  updateLegend(sceneData.items.map(it => ({
+    color: it.color || '#38bdf8',
+    label: it.label || 'Component'
+  })));
+
+  camera.position.set(0, 2.5, 14);
+  controls.target.set(0, 0, 0);
+}
+
+window.resetDefaultDiagram = function() {
+  buildDefaultDiagram();
+  camera.position.set(0, 2, 16);
+  controls.target.set(0, 0, 0);
+};
+
+// Initialize default full diagram
+buildDefaultDiagram();
+
+// Interactive Raycasting (Click 3D Region)
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
-let selectedMesh = null;
 
-renderer.domElement.addEventListener('click', (event) => {
+renderer.domElement.addEventListener('click', (e) => {
   const rect = renderer.domElement.getBoundingClientRect();
-  mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-  mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
   raycaster.setFromCamera(mouse, camera);
-  const hits = raycaster.intersectObjects(meshes);
-  if (hits.length > 0) {
-    if (selectedMesh) selectedMesh.material.emissive.setHex(0x000000);
-    selectedMesh = hits[0].object;
-    selectedMesh.material.emissive.setHex(0x333333);
+  const hits = raycaster.intersectObjects(activeMeshes);
 
-    const data = selectedMesh.userData;
-    document.getElementById('region-title').textContent = data.name;
-    document.getElementById('region-desc').textContent = data.info;
-    askPreset(`Explain the ${data.name} region on the Iron-Carbon diagram.`);
+  activeMeshes.forEach(m => m.material.color.copy(m.userData.baseColor));
+
+  if (hits.length > 0) {
+    const selected = hits[0].object;
+    selected.material.color.setHex(0xfacc15);
+    document.getElementById('region-title').textContent = selected.userData.name;
+    document.getElementById('region-desc').textContent = selected.userData.desc;
+    askPreset(`Explain ${selected.userData.name} in the Iron-Carbon system.`);
   }
 });
 
@@ -124,12 +206,21 @@ const inputEl = document.getElementById('user-input');
 const sendBtn = document.getElementById('send-btn');
 
 function renderFormattedText(element, rawText) {
-  // Separate any <svg>...</svg> block so neither KaTeX nor Markdown alters its attributes
-  const svgMatch = rawText.match(/<svg[\s\S]*?<\/svg>/i);
-  const svgBlock = svgMatch ? svgMatch[0] : '';
-  const textOnly = svgMatch ? rawText.replace(svgBlock, '').trim() : rawText;
+  let cleanText = rawText;
 
-  element.textContent = textOnly;
+  // Extract <scene3d>...</scene3d> JSON and rebuild the left 3D model
+  const sceneMatch = rawText.match(/<scene3d>([\s\S]*?)<\/scene3d>/i);
+  if (sceneMatch) {
+    cleanText = rawText.replace(sceneMatch[0], '').trim();
+    try {
+      const parsedScene = JSON.parse(sceneMatch[1].trim());
+      buildDynamic3DScene(parsedScene);
+    } catch (err) {
+      console.warn('Could not parse 3D scene JSON:', err);
+    }
+  }
+
+  element.textContent = cleanText;
   if (window.renderMathInElement) {
     renderMathInElement(element, {
       delimiters: [
@@ -143,12 +234,6 @@ function renderFormattedText(element, rawText) {
   }
   if (window.marked) {
     element.innerHTML = marked.parse(element.innerHTML);
-  }
-  if (svgBlock) {
-    const diagramWrap = document.createElement('div');
-    diagramWrap.style.marginTop = '10px';
-    diagramWrap.innerHTML = svgBlock;
-    element.appendChild(diagramWrap);
   }
 }
 
@@ -178,7 +263,7 @@ async function handleSend(e) {
   appendMessage(question, true);
   inputEl.value = '';
   sendBtn.disabled = true;
-  const loadingBubble = appendMessage('Checking verified notes...', false);
+  const loadingBubble = appendMessage('Checking verified notes & building 3D model...', false);
 
   try {
     const res = await fetch('/.netlify/functions/chat', {
