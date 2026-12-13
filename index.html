@@ -7,7 +7,7 @@
   <!-- Three.js for 3D Diagram -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <!-- KaTeX for Clean Math/Chemical Formulas -->
+  <!-- KaTeX & Marked for Clean Math/Markdown Formatting -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
@@ -21,7 +21,7 @@
     #overlay-info {
       position: absolute; top: 16px; left: 16px; background: rgba(15, 23, 42, 0.88);
       border: 1px solid #38bdf8; border-radius: 10px; padding: 14px; max-width: 320px;
-      backdrop-filter: blur(6px); pointer-events: none;
+      backdrop-filter: blur(6px);
     }
     #overlay-info h2 { font-size: 16px; color: #38bdf8; margin-bottom: 6px; }
     #overlay-info p { font-size: 13px; color: #cbd5e1; line-height: 1.4; }
@@ -42,7 +42,8 @@
     .badge { font-size: 11px; background: #065f46; color: #6ee7b7; padding: 4px 8px; border-radius: 999px; }
     
     #messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
-    .msg { max-width: 88%; padding: 12px 15px; border-radius: 12px; font-size: 14px; line-height: 1.55; .msg ul, .msg ol { margin-left: 18px; margin-top: 6px; } }
+    .msg { max-width: 88%; padding: 12px 15px; border-radius: 12px; font-size: 14px; line-height: 1.55; }
+    .msg ul, .msg ol { margin-left: 18px; margin-top: 6px; }
     .user-msg { align-self: flex-end; background: #2563eb; color: #fff; border-bottom-right-radius: 2px; }
     .ai-msg { align-self: flex-start; background: #334155; color: #f1f5f9; border-bottom-left-radius: 2px; }
     
@@ -53,7 +54,7 @@
     }
     .chip:hover { border-color: #38bdf8; color: #38bdf8; }
 
-    #input-area { padding: 14px 16px 48px 16px;; background: #0f172a; border-top: 1px solid #334155; display: flex; gap: 10px; }
+    #input-area { padding: 14px 16px 48px 16px; background: #0f172a; border-top: 1px solid #334155; display: flex; gap: 10px; }
     #user-input {
       flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #475569;
       background: #1e293b; color: #fff; font-size: 14px; outline: none;
@@ -75,6 +76,7 @@
     <div id="overlay-info">
       <h2 id="region-title">3D Fe–Fe₃C Phase Diagram</h2>
       <p id="region-desc">Drag to rotate • Scroll to zoom • Click any colored 3D phase region to inspect its composition & ask the AI tutor.</p>
+      <button id="reset-3d-btn" onclick="resetDefaultDiagram()" style="display:none; margin-top:10px; background:#0284c7; color:#fff; border:none; border-radius:6px; padding:6px 12px; font-size:0.78rem; cursor:pointer; font-weight:600;">↺ Back to Full Fe–Fe₃C Diagram</button>
     </div>
     <div id="legend">
       <span><i class="dot" style="background:#ef4444"></i>Liquid (L)</span>
