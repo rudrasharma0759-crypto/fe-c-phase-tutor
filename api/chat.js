@@ -41,31 +41,48 @@ export default async function handler(req, res) {
       knowledgeBase
     ].join('\n');
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents: [{ role: 'user', parts: [{ text: question }] }],
-          generationConfig: {
-            temperature: 0.0,
-            maxOutputTokens: 1600
-          }
-        })
+    const models = [
+      'gemini-3.5-flash-lite',
+      'gemini-2.5-flash-lite',
+      'gemini-2.5-flash'
+    ];
+
+    let lastError = 'No text returned from model.';
+
+    for (const model of models) {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents: [{ role: 'user', parts: [{ text: question }] }],
+            generationConfig: {
+              temperature: 0.0,
+              maxOutputTokens: 1600
+            }
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (response.ok && !data.error) {
+        const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (answer) {
+          return res.status(200).json({ answer });
+        }
       }
-    );
 
-    const data = await response.json();
-
-    if (!response.ok || data.error) {
-      const apiErr = data?.error?.message || `HTTP ${response.status}`;
-      return res.status(200).json({ answer: `API Error: ${apiErr}` });
+      lastError = data?.error?.message || `HTTP ${response.status}`;
+      // Retry next fallback model only on overload/rate-limit/not-found errors
+      if (![429, 500, 503, 404].includes(response.status)) {
+        break;
+      }
     }
 
-    const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No text returned from model.';
-    return res.status(200).json({ answer });
+    return res.status(200).json({ answer: `API Error: ${lastError}` });
   } catch (error) {
     return res.status(200).json({ answer: 'Function Error: ' + error.message });
   }
