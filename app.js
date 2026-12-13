@@ -124,7 +124,7 @@ const inputEl = document.getElementById('user-input');
 const sendBtn = document.getElementById('send-btn');
 
 function renderFormattedText(element, rawText) {
-  element.innerHTML = window.marked ? marked.parse(rawText) : rawText;
+  element.textContent = rawText;
   if (window.renderMathInElement) {
     renderMathInElement(element, {
       delimiters: [
@@ -135,6 +135,9 @@ function renderFormattedText(element, rawText) {
       ],
       throwOnError: false
     });
+  }
+  if (window.marked) {
+    element.innerHTML = marked.parse(element.innerHTML);
   }
 }
 
