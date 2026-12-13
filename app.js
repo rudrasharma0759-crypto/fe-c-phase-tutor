@@ -123,14 +123,30 @@ const messagesDiv = document.getElementById('messages');
 const inputEl = document.getElementById('user-input');
 const sendBtn = document.getElementById('send-btn');
 
+function renderFormattedText(element, rawText) {
+  element.innerHTML = window.marked ? marked.parse(rawText) : rawText;
+  if (window.renderMathInElement) {
+    renderMathInElement(element, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false },
+        { left: "\\(", right: "\\)", display: false },
+        { left: "\\[", right: "\\]", display: true }
+      ],
+      throwOnError: false
+    });
+  }
+}
+
 function appendMessage(text, isUser) {
   const div = document.createElement('div');
   div.className = `msg ${isUser ? 'user-msg' : 'ai-msg'}`;
-  div.textContent = text;
-  messagesDiv.appendChild(div);
-  if (!isUser && window.renderMathInElement) {
-    renderMathInElement(div, { delimiters: [{ left: "\\(", right: "\\)", display: false }, { left: "$$", right: "$$", display: true }] });
+  if (isUser) {
+    div.textContent = text;
+  } else {
+    renderFormattedText(div, text);
   }
+  messagesDiv.appendChild(div);
   messagesDiv.scrollTop = messagesDiv.scrollHeight;
   return div;
 }
@@ -157,10 +173,9 @@ async function handleSend(e) {
       body: JSON.stringify({ question, knowledgeBase: KNOWLEDGE_BASE })
     });
     const data = await res.json();
-    loadingBubble.textContent = data.answer || data.error || 'No response received.';
-    if (window.renderMathInElement) {
-      renderMathInElement(loadingBubble, { delimiters: [{ left: "\\(", right: "\\)", display: false }] });
-    }
+    const replyText = data.answer || data.error || 'No response received.';
+    renderFormattedText(loadingBubble, replyText);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
   } catch (err) {
     loadingBubble.textContent = 'Connection error. Ensure Netlify Functions and GEMINI_API_KEY are configured.';
   } finally {
